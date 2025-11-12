@@ -1,0 +1,273 @@
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #F5F5F0;
+      color: #333;
+    }
+    .dashboard {
+    display: grid;
+    grid-template-columns: 1fr 1fr; /* two equal columns */
+    gap: 10px;
+    padding: 20px;
+    }
+
+    /* Recommendation on the left */
+    .card.recommendation-card {
+    grid-column: 1 / 2;
+    }
+    .card.recommendation-card h3 {
+      margin-top: 0px;
+    }
+
+    /* NPK on the right */
+    .card.npk-card {
+    grid-column: 2 / 3;
+    width: 850px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .card h3 {
+      margin: 10px 0 15px;
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+   
+    .result-bar {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .result-bar.healthy { color: #2e7d32; }
+    .result-bar.unhealthy { color: #c62828; }
+    .recommendation {
+      grid-column: span 2;
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    
+    .npk-values {
+    display: flex;
+    justify-content: center;   /* center them horizontally */
+    gap: 50px;                 /* space between N, P, K */
+    width: 100%;
+    margin-top: 5px;
+    }
+
+    .npk-values div {
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    }
+  
+    .main-dashboard {
+    font-size: 25px;
+    font-weight: bold;
+    color: #1E201E;
+    text-align: left;
+    margin-bottom: 3px;
+    margin-left: 25px;
+    }
+
+    .main-dash {
+    font-size: 15px;
+    font-weight: 500;
+    color: #968c8c;
+    text-align: left;
+    margin-bottom: 1px;
+    margin-left: 25px;
+    margin-top: 1px;
+  }
+
+  .text-moisture {
+    font-size: 17px;
+    font-weight: bold;
+    color: #333;
+    text-align: left;
+    margin-left: 1px;
+    align-self: flex-start;
+    margin-top: 0% ;
+    margin-bottom: 0%;
+  }
+
+#npkChart {
+  width: 100%;
+  max-height: 250px;
+}
+
+.result-bar {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 6px;
+  font-weight: bolder;
+  text-align: center;
+}
+
+.result-bar.healthy {
+  background-color: #fdfdfd;
+  color: rgb(32, 30, 30);
+}
+
+.result-bar.unhealthy {
+  background-color: #ffffff;
+  color: rgb(32, 30, 30);
+}
+
+/* RECOMMENDATION CARD */
+.recommendation-card {
+  background: #B0CE88;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  padding: 20px;
+  display: block;
+  text-align: center;
+  max-width: 98%;  /* same width as other cards */
+  
+}
+.card.recommendation-card p {
+  margin-top: 10px;
+  margin-bottom: 230px;
+  line-height: 1.5;
+}
+.card,
+.recommendation-card {
+  border-radius: 7px;
+}
+
+/* 3 CARDS AT THE BOTTOM */
+.bottom-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr); /* 3 cards in a row */
+  gap: 50px;
+  width: 100%;
+  justify-content: space-between; /* distributes evenly */
+  gap: 10px;
+  max-width: 97%;   /* match the width of top row cards */
+  margin: 0 auto;     /* center horizontally */
+  margin-top: 0%;
+  margin-bottom: 15px;
+  line-height: 2;
+  
+}
+.bottom-cards .card h2 {
+  font-size: 13px;       /* smaller font size */
+  font-weight: 600;      /* optional: slightly bold */
+  text-align: left;      /* align text to the left */
+  width: 100%;           /* ensure it spans the card width */
+  margin: 0 0 10px 0;    /* small bottom margin */
+}
+
+.live-data-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #1E201E;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end; /* move content to the right */
+  margin-right: 25px;
+}
+
+/*.live-dot {
+  width: 10px;
+  height: 10px;
+  background-color: #4CAF50; /* green dot */
+  /*border-radius: 50%;
+  display: inline-block;
+  margin-right: 10px;
+}*/
+
+.water-gauge {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;           /* makes the gauge itself circular */
+  background: #e0f7fa;          /* water background */
+  margin: 20px auto;
+  overflow: hidden;
+}
+
+/* The floating wave inside */
+.water-fill {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 0%; /* initial value */
+  text-align: center;
+  line-height: 120px; /* vertical centering */
+  color: #fff;
+  background: #3396D3; /* water color */
+  border-radius: 50%;  /* makes the wave circular inside the gauge */
+  transition: height 0.5s ease, background 0.5s ease;
+}
+
+/* Wave effect */
+.water-fill::before {
+  content: '';
+  position: absolute;
+  top: -25%;
+  left: 0;
+  width: 300%;
+  height: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 60%;
+  animation: wave 3s infinite;
+}
+
+@keyframes wave {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+
+/* Live Data Label */
+.live-data-label {
+  margin: 15px 0;
+  font-weight: bold;
+  text-align: center;
+  color: #333;
+  margin-right: 25px;
+}
+
+.live-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: green;
+  border-radius: 50%;
+  margin-right: 5px;
+  animation: blink 1s infinite;
+}
+
+@keyframes blink {
+  0%, 50%, 100% { opacity: 1; }
+  25%, 75% { opacity: 0; }
+}
+
+
+
+
+
+
+
+
+
+
+

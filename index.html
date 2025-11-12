@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soil Health Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+  <h1 class="main-dashboard">Dashboard</h1>
+  <h3 class="main-dash">Soil Health Dashboard</h3>
+
+  <div class="dashboard">
+    <div class="card recommendation-card">
+      <h3><i class="fa-solid fa-leaf" style="color:#4C763B; margin-right:8px;"></i>Recommendation</h3>
+      <p id="recommendText">Waiting for sensor data...</p>
+      <div id="overallResult" class="result-bar">WAITING...</div>
+    </div>
+
+    <div class="card npk-card">
+      <h3>NPK Nutrients</h3>
+      <div class="npk-values">
+        <div style="color:#77BEF0;">Nitrogen: <span id="nValue">--</span></div>
+        <div style="color:#EA5B6F;">Phosphorus: <span id="pValue">--</span></div>
+        <div style="color:#7DD076;">Potassium: <span id="kValue">--</span></div>
+      </div>
+      <canvas id="npkChart" width="500" height="250" style="margin-top:10px"></canvas>
+    </div>
+  </div>
+
+  <div class="live-data-label">
+    <span class="live-dot"></span> Live Data
+  </div>
+
+  <div class="bottom-cards">
+    <div class="card">
+      <h2>Temperature</h2>
+      <canvas id="tempSpeedometer" width="200" height="120"></canvas>
+    </div>
+    <div class="card">
+      <h2>Soil pH</h2>
+      <div class="water-gauge"><div class="water-fill" id="phFill">0</div></div>
+    </div>
+    <div class="card">
+      <h2>Electrical Conductivity</h2>
+      <div class="water-gauge"><div class="water-fill" id="ecFill">0 V</div></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
+
+    // ================= FIREBASE CONFIG =================
+    const firebaseConfig = {
+      apiKey: "AIzaSyClA7iLatFmZ3OQ6BdiW2H6mtoZLGewYY0",
+      authDomain: "soilmonitoring-1c6fe.firebaseapp.com",
+      databaseURL: "https://soilmonitoring-1c6fe-default-rtdb.firebaseio.com",
+      projectId: "soilmonitoring-1c6fe",
+      storageBucket: "soilmonitoring-1c6fe.appspot.com",
+      messagingSenderId: "388488103979",
+      appId: "1:388488103979:web:0a36d59c70599731b2426e"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // ================= FIREBASE REFERENCES =================
+    const tempRef        = ref(db, "SoilMonitor/temperatureC");
+    const phValueRef     = ref(db, "SoilMonitor/phValue");
+    const ecRef          = ref(db, "SoilMonitor/ecVoltage");
+    const nitrogenRef    = ref(db, "SoilMonitor/nitrogen");
+    const phosphorusRef  = ref(db, "SoilMonitor/phosphorus");
+    const potassiumRef   = ref(db, "SoilMonitor/potassium");
+
+    // ==================== DOM ELEMENTS ====================
+    const nValue   = document.getElementById("nValue");
+    const pValue   = document.getElementById("pValue");
+    const kValue   = document.getElementById("kValue");
+    const phFill   = document.getElementById("phFill");
+    const ecFill   = document.getElementById("ecFill");
+    const recommendText = document.getElementById("recommendText");
+    const overallResult  = document.getElementById("overallResult");
+
+    // ==================== TEMPERATURE SPEEDOMETER ====================
+    const ctx = document.getElementById('tempSpeedometer').getContext('2d');
+    const MAX_TEMP = 50;
+    let currentTemp = 0;
+
+    function drawSpeedometer(temp) {
+      const step = 0.05;
+      currentTemp += (temp - currentTemp) * step;
+      if (Math.abs(temp - currentTemp) < 0.1) currentTemp = temp;
+
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      const centerX = ctx.canvas.width / 2;
+      const centerY = ctx.canvas.height - 10;
+      const radius  = 85;
+
+      const arcGradient = ctx.createLinearGradient(centerX-radius, 0, centerX+radius, 0);
+      arcGradient.addColorStop(0, '#3396D3');
+      arcGradient.addColorStop(0.5, '#FFDE63');
+      arcGradient.addColorStop(1, '#FF894F');
+
+      const startAngle = Math.PI * 0.75;
+      const endAngle   = Math.PI * 2.25;
+
+      ctx.beginPath();
+      ctx.lineWidth = 25;
+      ctx.strokeStyle = arcGradient;
+      ctx.arc(centerX, centerY, radius, startAngle, endAngle, false);
+      ctx.stroke();
+
+      const angle = Math.PI + (currentTemp / MAX_TEMP) * Math.PI;
+      const needleLength = radius - 10;
+      const needleWidth  = 2;
+
+      const xTip  = centerX + needleLength * Math.cos(angle);
+      const yTip  = centerY + needleLength * Math.sin(angle);
+      const xBaseLeft  = centerX + needleWidth * Math.cos(angle + Math.PI/2);
+      const yBaseLeft  = centerY + needleWidth * Math.sin(angle + Math.PI/2);
+      const xBaseRight = centerX + needleWidth * Math.cos(angle - Math.PI/2);
+      const yBaseRight = centerY + needleWidth * Math.sin(angle - Math.PI/2);
+
+      ctx.beginPath();
+      ctx.fillStyle = '#000';
+      ctx.moveTo(xTip, yTip);
+      ctx.lineTo(xBaseLeft, yBaseLeft);
+      ctx.lineTo(xBaseRight, yBaseRight);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.fillStyle = '#000';
+      ctx.arc(centerX, centerY, 5, 0, 2 * Math.PI);
+      ctx.fill();
+
+      ctx.font = '16px sans-serif';
+      ctx.fillStyle = '#333';
+      ctx.textAlign = 'center';
+      ctx.fillText(currentTemp.toFixed(1) + '°C', centerX, centerY - 20);
+
+      requestAnimationFrame(() => drawSpeedometer(temp));
+    }
+
+    onValue(tempRef, (snap) => {
+      const val = snap.val() || 0;
+      drawSpeedometer(val);
+    });
+
+    // ==================== NPK BAR CHART ====================
+    const npkCtx = document.getElementById("npkChart");
+    const npkChart = new Chart(npkCtx, {
+      type: "bar",
+      data: {
+        labels: ["Nitrogen", "Phosphorus", "Potassium"],
+        datasets: [{
+          label: "NPK Levels (mg/kg)",
+          data: [0,0,0],
+          backgroundColor: ["rgba(33,150,243,0.6)","rgba(244,67,54,0.6)","rgba(76,175,80,0.6)"],
+          borderColor: ["#2196f3","#f44336","#4caf50"],
+          borderWidth: 1
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          title: { display: true, text: "Live NPK Levels" }
+        },
+        scales: {
+          y: { beginAtZero: true }
+        }
+      }
+    });
+
+    let n = 0, p = 0, k = 0, phVal = 0, ecVal = 0;
+
+    onValue(nitrogenRef, (snap) => {
+      n = snap.val() || 0;
+      nValue.textContent = n;
+      updateNPKChart();
+      updateRecommendation();
+    });
+    onValue(phosphorusRef, (snap) => {
+      p = snap.val() || 0;
+      pValue.textContent = p;
+      updateNPKChart();
+      updateRecommendation();
+    });
+    onValue(potassiumRef, (snap) => {
+      k = snap.val() || 0;
+      kValue.textContent = k;
+      updateNPKChart();
+      updateRecommendation();
+    });
+    onValue(phValueRef, (snap) => {
+      phVal = snap.val() || 0;
+      const perc = Math.min(100, (phVal / 14) * 100);
+      phFill.style.height = perc + "%";
+      phFill.innerText = phVal.toFixed(2);
+      updateRecommendation();
+    });
+    onValue(ecRef, (snap) => {
+      ecVal = snap.val() || 0;
+      const perc = Math.min(100, (ecVal / 3.3) * 100);
+      ecFill.style.height = perc + "%";
+      ecFill.innerText = ecVal.toFixed(2) + " V";
+      updateRecommendation();
+    });
+
+    function updateNPKChart() {
+      npkChart.data.datasets[0].data = [n, p, k];
+      npkChart.update();
+    }
+
+    // ==================== MODEL RECOMMENDATION ====================
+    async function getModelRecommendation(n, p, k, ph = phVal, ec = ecVal, temperature = currentTemp) {
+  try {
+    const res = await fetch(
+      'http://127.0.0.1:8080/api/recommendation', // <-- local Flask API
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ N: n, P: p, K: k, pH: ph, EC: ec, temperature: temperature })
+      }
+    );
+
+    if (!res.ok) throw new Error("Network response not ok");
+    const data = await res.json();
+
+    // Use the keys your Flask returns
+    return data.model_recommendation || "No recommendation returned";
+
+  } catch (err) {
+    console.error("API fetch error:", err);
+    return "API Error";
+  }
+}
+
+
+    async function updateRecommendation() {
+      const npkText = (n >= 10 && p >= 5 && k >= 8) ? "Healthy" : "Unhealthy";
+      const phText  = (phVal >= 6 && phVal <= 7) ? "Neutral" : (phVal < 6 ? "Acidic" : "Alkaline");
+      const modelRec = await getModelRecommendation(n, p, k, phVal, ecVal, currentTemp);
+
+      recommendText.innerHTML = `<b>NPK Condition:</b> ${npkText}<br>
+                                 <b>pH Condition:</b> ${phText}<br>
+                                 <b>Model Recommendation:</b> ${modelRec}`;
+
+      overallResult.innerText = (npkText === "Healthy" && phText === "Neutral")
+        ? "✅ Optimal Soil Health"
+        : "⚠️ Needs Attention";
+    }
+  </script>
+</body>
+</html>
